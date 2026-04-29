@@ -1,0 +1,17 @@
+{
+  "name": "hub-nacional",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Painel moderno para acompanhar feeds nacionais de noticias.",
+  "scripts": {
+    "local": "vercel dev --listen 3000",
+    "test:feeds": "node scripts/check-feeds.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "vercel": "^51.5.0"
+  }
+}

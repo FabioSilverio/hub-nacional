@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f0e8" />
+    <title>Hub Nacional | Radar de Feeds</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Fontes monitoradas">
+        <a class="brand" href="/" aria-label="Hub Nacional">
+          <span class="brand-mark">HN</span>
+          <span>
+            <strong>Hub Nacional</strong>
+            <small>radar de feeds</small>
+          </span>
+        </a>
+
+        <nav class="source-nav" id="sourceNav" aria-label="Abas de fontes"></nav>
+
+        <section class="mini-panel">
+          <span class="panel-label">Ultima leitura</span>
+          <strong id="lastUpdated">carregando</strong>
+          <p>Feeds oficiais testados no servidor, com falhas isoladas por fonte.</p>
+        </section>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <h1>Radar de Feeds</h1>
+            <p>Estadao, Folha, Metropoles, UOL, O Globo e colunas em um painel vivo.</p>
+          </div>
+          <div class="actions">
+            <label class="search">
+              <span aria-hidden="true">⌕</span>
+              <input id="searchInput" type="search" placeholder="Buscar manchetes, fontes ou temas" autocomplete="off" />
+            </label>
+            <button class="icon-button" id="refreshButton" type="button" title="Atualizar feeds" aria-label="Atualizar feeds">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-13.7 5.7M4 12A8 8 0 0 1 17.7 6.3"/><path d="M7 18H4v3M17 6h3V3"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <section class="status-strip" id="statusStrip" aria-label="Saude dos feeds"></section>
+
+        <section class="content-grid">
+          <div class="feed-column">
+            <div class="section-head">
+              <div>
+                <span class="panel-label">Ultimas noticias</span>
+                <h2 id="activeTitle">Todos os feeds</h2>
+              </div>
+              <span class="count" id="resultCount">0 itens</span>
+            </div>
+            <div class="news-list" id="newsList" aria-live="polite"></div>
+          </div>
+
+          <aside class="right-rail" aria-label="Detalhes dos feeds">
+            <div class="rail-header">
+              <span class="panel-label">Feeds ativos</span>
+              <strong id="healthyCount">0/0 online</strong>
+            </div>
+            <div class="health-list" id="healthList"></div>
+          </aside>
+        </section>
+      </main>
+    </div>
+
+    <template id="sourceButtonTemplate">
+      <button class="source-button" type="button"></button>
+    </template>
+
+    <template id="articleTemplate">
+      <article class="news-card">
+        <div class="card-rule"></div>
+        <div class="card-meta">
+          <span class="source-pill"></span>
+          <time></time>
+        </div>
+        <h3></h3>
+        <p></p>
+        <a target="_blank" rel="noopener noreferrer">
+          Abrir materia
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+        </a>
+      </article>
+    </template>
+
+    <script src="/script.js" type="module"></script>
+  </body>
+</html>
