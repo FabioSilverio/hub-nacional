@@ -5,6 +5,7 @@ const SOURCES = [
     displayName: "Estadao",
     category: "jornal",
     color: "#1646b8",
+    logo: "E",
     type: "sitemap",
     url: "https://www.estadao.com.br/sitemaps/auto/mes-atual/sitemap-news.xml",
     fallbackUrls: [
@@ -17,6 +18,7 @@ const SOURCES = [
     displayName: "Folha",
     category: "jornal",
     color: "#c81d25",
+    logo: "F",
     url: "https://feeds.folha.uol.com.br/emcimadahora/rss091.xml"
   },
   {
@@ -25,6 +27,7 @@ const SOURCES = [
     displayName: "Metropoles",
     category: "jornal",
     color: "#d71920",
+    logo: "M",
     url: "https://www.metropoles.com/ultimas-noticias/feed"
   },
   {
@@ -33,6 +36,7 @@ const SOURCES = [
     displayName: "Reinaldo",
     category: "colunista",
     color: "#0f766e",
+    logo: "RA",
     url: "https://www.metropoles.com/colunas/reinaldo-azevedo/feed"
   },
   {
@@ -41,6 +45,7 @@ const SOURCES = [
     displayName: "Fabia",
     category: "colunista",
     color: "#b4235a",
+    logo: "FO",
     url: "https://www.metropoles.com/colunas/fabia-oliveira/feed"
   },
   {
@@ -49,6 +54,7 @@ const SOURCES = [
     displayName: "UOL",
     category: "jornal",
     color: "#f15a24",
+    logo: "U",
     url: "https://rss.uol.com.br/feed/noticias.xml",
     fallbackUrls: [
       "https://rss.home.uol.com.br/index.xml"
@@ -60,11 +66,42 @@ const SOURCES = [
     displayName: "O Globo",
     category: "jornal",
     color: "#0072bc",
+    logo: "OG",
     type: "html",
-    url: "https://oglobo.globo.com/ultimas-noticias/index/feed/pagina-1.ghtml",
+    url: "https://oglobo.globo.com/ultimas-noticias/",
     fallbackUrls: [
       "https://oglobo.globo.com/rss.xml"
     ]
+  },
+  {
+    id: "lauro",
+    label: "Lauro Jardim",
+    displayName: "Lauro",
+    category: "colunista",
+    color: "#0b4f8a",
+    logo: "LJ",
+    type: "html",
+    url: "https://oglobo.globo.com/blogs/lauro-jardim/"
+  },
+  {
+    id: "guga",
+    label: "Guga Chacra",
+    displayName: "Guga",
+    category: "colunista",
+    color: "#31572c",
+    logo: "GC",
+    type: "html",
+    url: "https://oglobo.globo.com/blogs/guga-chacra/"
+  },
+  {
+    id: "malu",
+    label: "Malu Gaspar",
+    displayName: "Malu",
+    category: "colunista",
+    color: "#8a1538",
+    logo: "MG",
+    type: "html",
+    url: "https://oglobo.globo.com/blogs/malu-gaspar/"
   }
 ];
 
@@ -162,6 +199,7 @@ function parseXml(xml, source) {
       sourceShort: source.displayName,
       category: source.category,
       color: source.color,
+      logo: source.logo,
       title,
       link,
       summary: stripHtml(rawDescription).slice(0, 260),
@@ -187,6 +225,7 @@ function parseSitemap(xml, source) {
       sourceShort: source.displayName,
       category: source.category,
       color: source.color,
+      logo: source.logo,
       title,
       link,
       summary: keywords ? `Palavras-chave: ${keywords}` : "Item publicado no sitemap de noticias do Estadao.",
@@ -196,17 +235,30 @@ function parseSitemap(xml, source) {
   }).filter((item) => item.title && item.link);
 }
 
-function parseOGloboHtml(html, source) {
+function parseRelativePtDate(value, fallbackLink) {
+  const cleaned = stripHtml(value).toLowerCase();
+  const now = Date.now();
+  const number = Number(cleaned.match(/\d+/)?.[0] || 0);
+
+  if (cleaned.includes("minuto")) return new Date(now - number * 60000).toISOString();
+  if (cleaned.includes("hora")) return new Date(now - number * 3600000).toISOString();
+  if (cleaned.includes("ontem")) return new Date(now - 24 * 3600000).toISOString();
+
+  const dateMatch = fallbackLink.match(/\/(?:noticia|post)\/(\d{4})\/(\d{2})\/(\d{2})\//);
+  return dateMatch ? new Date(`${dateMatch[1]}-${dateMatch[2]}-${dateMatch[3]}T12:00:00-03:00`).toISOString() : null;
+}
+
+function parseGloboHtml(html, source) {
   const blocks = [...html.matchAll(/<div class="bastian-feed-item"[\s\S]*?(?=<div class="bastian-feed-item"|<\/main>|<\/body>)/gi)].map((match) => match[0]);
 
-  return blocks.slice(0, 18).map((block, index) => {
-    const linkMatch = block.match(/<a[^>]+href=["']([^"']+\/noticia\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/i);
+  return blocks.slice(0, 30).map((block, index) => {
+    const linkMatch = block.match(/<a[^>]+href=["']([^"']+(?:\/noticia\/|\/blogs\/[^"']+\/post\/)[^"']+)["'][^>]*>([\s\S]*?)<\/a>/i);
     const link = decodeEntities(linkMatch?.[1] ?? "").split("#")[0];
     const title = stripHtml(linkMatch?.[2] ?? "");
     const summary = stripHtml(block.match(/<p class="feed-post-body-resumo"[^>]*>([\s\S]*?)<\/p>/i)?.[1] ?? "");
     const image = decodeEntities(block.match(/<img[^>]+(?:src|srcSet)=["']([^"']+)["']/i)?.[1] ?? "").split(" ")[0] || null;
-    const dateMatch = link.match(/\/noticia\/(\d{4})\/(\d{2})\/(\d{2})\//);
-    const publishedAt = dateMatch ? new Date(`${dateMatch[1]}-${dateMatch[2]}-${dateMatch[3]}T12:00:00-03:00`).toISOString() : null;
+    const rawTime = block.match(/<span class="feed-post-datetime"[^>]*>([\s\S]*?)<\/span>/i)?.[1] ?? "";
+    const publishedAt = parseRelativePtDate(rawTime, link);
 
     return {
       id: `${source.id}-${index}-${Buffer.from(link || title).toString("base64url").slice(0, 12)}`,
@@ -215,13 +267,14 @@ function parseOGloboHtml(html, source) {
       sourceShort: source.displayName,
       category: source.category,
       color: source.color,
+      logo: source.logo,
       title,
       link,
       summary,
       publishedAt,
       image
     };
-  }).filter((item) => item.title && item.link);
+  }).filter((item, index, items) => item.title && item.link && items.findIndex((other) => other.link === item.link) === index);
 }
 
 async function readResponse(response) {
@@ -265,7 +318,7 @@ async function fetchWithRetries(url, source, attempt = 1) {
     let items = source.type === "sitemap"
       ? parseSitemap(xml, source)
       : source.type === "html"
-        ? parseOGloboHtml(xml, source)
+        ? parseGloboHtml(xml, source)
         : parseXml(xml, source);
 
     if (!items.length && isFeed) {

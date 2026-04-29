@@ -11,11 +11,16 @@ Painel para acompanhar feeds nacionais em uma interface moderna, com abas por fo
 - Reinaldo Azevedo: `https://www.metropoles.com/colunas/reinaldo-azevedo/feed`
 - Fabia Oliveira: `https://www.metropoles.com/colunas/fabia-oliveira/feed`
 - UOL Noticias: `https://rss.uol.com.br/feed/noticias.xml`
-- O Globo: `https://oglobo.globo.com/ultimas-noticias/index/feed/pagina-1.ghtml`
+- O Globo: `https://oglobo.globo.com/ultimas-noticias/`
+- Lauro Jardim: `https://oglobo.globo.com/blogs/lauro-jardim/`
+- Guga Chacra: `https://oglobo.globo.com/blogs/guga-chacra/`
+- Malu Gaspar: `https://oglobo.globo.com/blogs/malu-gaspar/`
 
 ## Atualizacao robusta
 
 O botao de atualizar chama a API com `force`, sem cache do navegador. A API usa `no-store`, timeout, retries por fonte e URLs alternativas quando disponiveis. Se uma leitura falhar no navegador, a ultima resposta boa fica salva localmente para o painel continuar utilizavel.
+
+O estado de leitura tambem fica no navegador: ao marcar tudo como lido, somente links novos que aparecerem nos proximos refreshes voltam como novos.
 
 ## Rodar localmente
 

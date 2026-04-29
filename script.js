@@ -18,15 +18,20 @@ const resultCount = document.querySelector("#resultCount");
 const activeTitle = document.querySelector("#activeTitle");
 const refreshButton = document.querySelector("#refreshButton");
 const searchInput = document.querySelector("#searchInput");
+const markAllReadButton = document.querySelector("#markAllReadButton");
 const sourceTemplate = document.querySelector("#sourceButtonTemplate");
 const articleTemplate = document.querySelector("#articleTemplate");
 const STORAGE_KEY = "hub-nacional:last-good-feeds";
+const READ_STORAGE_KEY = "hub-nacional:read-items";
+
+state.readIds = new Set(JSON.parse(localStorage.getItem(READ_STORAGE_KEY) || "[]"));
 
 const allSource = {
   id: "all",
   label: "Todos os feeds",
   displayName: "Todos",
   color: "#171717",
+  logo: "HN",
   itemCount: 0
 };
 
@@ -51,10 +56,43 @@ function relativeDate(isoDate) {
 }
 
 function getSources() {
+  const unreadBySource = state.data.items.reduce((acc, item) => {
+    if (!isRead(item)) acc[item.sourceId] = (acc[item.sourceId] || 0) + 1;
+    return acc;
+  }, {});
+
   return [
-    { ...allSource, itemCount: state.data.items.length },
-    ...state.data.sources
+    { ...allSource, itemCount: state.data.items.length, unreadCount: getUnreadCount(state.data.items) },
+    ...state.data.sources.map((source) => ({
+      ...source,
+      unreadCount: unreadBySource[source.id] || 0
+    }))
   ];
+}
+
+function getItemKey(item) {
+  return item.link || item.id;
+}
+
+function isRead(item) {
+  return state.readIds.has(getItemKey(item));
+}
+
+function saveReadState() {
+  localStorage.setItem(READ_STORAGE_KEY, JSON.stringify([...state.readIds]));
+}
+
+function getUnreadCount(items) {
+  return items.filter((item) => !isRead(item)).length;
+}
+
+function setItemsRead(items, read = true) {
+  items.forEach((item) => {
+    const key = getItemKey(item);
+    if (read) state.readIds.add(key);
+    else state.readIds.delete(key);
+  });
+  saveReadState();
 }
 
 function getFilteredItems() {
@@ -74,8 +112,8 @@ function renderSources() {
     button.dataset.source = source.id;
     button.classList.toggle("is-active", source.id === state.activeSource);
     button.innerHTML = `
-      <span><i class="dot" style="background:${source.color}; box-shadow:0 0 0 4px ${source.color}1a"></i>${source.label}</span>
-      <span class="source-count">${source.itemCount ?? 0}</span>
+      <span><i class="source-logo-mini" style="background:${source.color}; box-shadow:0 0 0 4px ${source.color}1a">${source.logo || "HN"}</i>${source.label}</span>
+      <span class="source-count">${source.unreadCount ?? 0} novos</span>
     `;
     button.addEventListener("click", () => {
       state.activeSource = source.id;
@@ -99,7 +137,7 @@ function renderStatus() {
     chip.dataset.state = source.error ? "error" : "ok";
     chip.innerHTML = `
       <strong>${source.displayName}</strong>
-      <span>${source.error ? source.error : `${source.itemCount} itens • ${source.responseMs}ms`}</span>
+      <span>${source.error ? source.error : `${source.itemCount} itens - ${source.unreadCount || 0} novos - ${source.responseMs}ms`}</span>
     `;
     statusStrip.append(chip);
 
@@ -119,9 +157,11 @@ function renderStatus() {
 
 function renderArticles() {
   const items = getFilteredItems();
+  const unreadCount = getUnreadCount(items);
   const source = getSources().find((entry) => entry.id === state.activeSource);
   activeTitle.textContent = source?.label ?? "Todos os feeds";
-  resultCount.textContent = `${items.length} ${items.length === 1 ? "item" : "itens"}`;
+  resultCount.textContent = `${items.length} ${items.length === 1 ? "item" : "itens"} - ${unreadCount} ${unreadCount === 1 ? "novo" : "novos"}`;
+  markAllReadButton.disabled = !state.data.items.length || getUnreadCount(state.data.items) === 0;
   newsList.replaceChildren();
 
   if (!items.length) {
@@ -134,10 +174,25 @@ function renderArticles() {
 
   items.forEach((item) => {
     const card = articleTemplate.content.firstElementChild.cloneNode(true);
+    const read = isRead(item);
+    card.classList.toggle("is-read", read);
+    card.dataset.read = read ? "true" : "false";
+    card.dataset.source = item.sourceId;
+    card.style.setProperty("--source", item.color);
     card.querySelector(".card-rule").style.background = item.color;
+    const logo = card.querySelector(".card-logo");
+    logo.textContent = item.logo || item.sourceShort?.slice(0, 2) || "HN";
+    logo.style.background = item.color;
     card.querySelector(".source-pill").textContent = item.source;
     card.querySelector("time").dateTime = item.publishedAt || "";
     card.querySelector("time").textContent = relativeDate(item.publishedAt);
+    const toggle = card.querySelector(".read-toggle");
+    toggle.textContent = read ? "Lida" : "Nova";
+    toggle.setAttribute("aria-label", read ? "Marcar como nao lida" : "Marcar como lida");
+    toggle.addEventListener("click", () => {
+      setItemsRead([item], !isRead(item));
+      render();
+    });
     card.querySelector("h3").textContent = item.title;
     card.querySelector("p").textContent = item.summary || "Resumo nao informado pelo feed.";
     card.querySelector("a").href = item.link;
@@ -188,6 +243,10 @@ async function loadFeeds() {
 }
 
 refreshButton.addEventListener("click", loadFeeds);
+markAllReadButton.addEventListener("click", () => {
+  setItemsRead(state.data.items, true);
+  render();
+});
 searchInput.addEventListener("input", (event) => {
   state.query = event.target.value;
   renderArticles();

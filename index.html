@@ -53,7 +53,10 @@
                 <span class="panel-label">Ultimas noticias</span>
                 <h2 id="activeTitle">Todos os feeds</h2>
               </div>
-              <span class="count" id="resultCount">0 itens</span>
+              <div class="read-actions">
+                <span class="count" id="resultCount">0 itens</span>
+                <button class="mark-all-button" id="markAllReadButton" type="button">Marcar todas como lidas</button>
+              </div>
             </div>
             <div class="news-list" id="newsList" aria-live="polite"></div>
           </div>
@@ -77,9 +80,13 @@
       <article class="news-card">
         <div class="card-rule"></div>
         <div class="card-meta">
-          <span class="source-pill"></span>
+          <div class="source-identity">
+            <span class="card-logo"></span>
+            <span class="source-pill"></span>
+          </div>
           <time></time>
         </div>
+        <button class="read-toggle" type="button"></button>
         <h3></h3>
         <p></p>
         <a target="_blank" rel="noopener noreferrer">
